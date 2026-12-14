@@ -1,4 +1,4 @@
-const CACHE_NAME = "dyson-spatial-v2";
+const CACHE_NAME = "dyson-spatial-v3";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -16,8 +16,10 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
+  const scopePath = new URL(self.registration.scope).pathname;
 
-  const isProductWebp = url.origin === self.location.origin && url.pathname.startsWith("/products/");
+  const isProductWebp =
+    url.origin === self.location.origin && url.pathname.startsWith(scopePath + "products/");
   const isRemoteAsset =
     url.hostname === "images.higgs.ai" ||
     url.hostname === "fonts.gstatic.com" ||

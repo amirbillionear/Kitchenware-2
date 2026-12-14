@@ -11,8 +11,8 @@
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="preload" as="image" href="/products/24279_full.webp" fetchpriority="high" />
-    <link rel="preload" as="image" href="/products/24279_main.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="./products/24279_full.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="./products/24279_main.webp" fetchpriority="high" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <style>
       :root{
@@ -1243,13 +1243,13 @@
         const rIC=window.requestIdleCallback||(cb=>setTimeout(()=>cb({timeRemaining:()=>12}),40));
 
         if("serviceWorker" in navigator){
-          navigator.serviceWorker.register("/sw.js").catch(()=>{});
+          navigator.serviceWorker.register("./sw.js").catch(()=>{});
         }
 
         const mod=(n,m)=>((n%m)+m)%m;
         const formatPrice=p=>p>0?p.toLocaleString("fa-IR")+" تومان":"استعلام قیمت";
-        const mainPath=id=>`/products/${id}_main.webp`;
-        const fullPath=id=>`/products/${id}_full.webp`;
+        const mainPath=id=>`./products/${id}_main.webp`;
+        const fullPath=id=>`./products/${id}_full.webp`;
 
         // Color math for realistic Dyson finish recoloring
         function hexToRgb(hex){
