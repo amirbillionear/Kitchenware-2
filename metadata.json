@@ -1,0 +1,6 @@
+{
+  "name": "VirtualFit: Spatial Try-On",
+  "description": "A single-screen, visionOS-style spatial virtual try-on hero with a 3D garment arc and scan reveal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1898 @@
+<!doctype html>
+<html lang="fa" dir="ltr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>VirtualFit: Spatial Try-On</title>
+    <meta name="description" content="A single-screen, visionOS-style spatial showcase for Dyson hair care, floorcare, and air purification products." />
+    <meta property="og:title" content="VirtualFit: Spatial Try-On" />
+    <meta property="og:description" content="A single-screen, visionOS-style spatial showcase for Dyson hair care, floorcare, and air purification products." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="image" href="/products/24279_full.webp" fetchpriority="high" />
+    <link rel="preload" as="image" href="/products/24279_main.webp" fetchpriority="high" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --ease:cubic-bezier(.2,.8,.2,1);
+        --sans:"Vazirmatn","Inter",system-ui,-apple-system,sans-serif;
+        --MH:min(78vh,62vw);
+        --CW:min(14.8vw,33vh);
+        --room:url("https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261104_080623_c94c85a3-23d5-4a0c-afff-41be1b5b8191.png&w=2400&q=85");
+      }
+      @media (max-width:767px){
+        :root{
+          --MH:min(62vh,128vw);
+        }
+      }
+      *{box-sizing:border-box;margin:0;padding:0}
+      html,body{height:100%}
+      body{
+        background:#e9e4dc;
+        color:#fff;
+        font-family:var(--sans);
+        overflow:hidden;
+        -webkit-font-smoothing:antialiased;
+        -moz-osx-font-smoothing:grayscale;
+        user-select:none;
+        -webkit-user-select:none;
+      }
+      button{
+        font:inherit;
+        color:inherit;
+        background:none;
+        border:0;
+        outline:none;
+      }
+      button:focus-visible{
+        box-shadow:0 0 0 2px rgba(255,255,255,.9);
+      }
+      @media (pointer:fine){
+        html,body,button{cursor:none}
+      }
+
+      /* 1. Room backdrop */
+      .room{
+        position:fixed;
+        inset:-3%;
+        z-index:1;
+        background:var(--room) center/cover no-repeat;
+        filter:blur(2.5px) saturate(1.05);
+        transform:scale(1.08);
+        pointer-events:none;
+        will-change:transform;
+      }
+      .room::after{
+        content:"";
+        position:absolute;
+        inset:0;
+        background:radial-gradient(70% 60% at 50% 45%, rgba(255,252,246,.10), rgba(40,30,20,.16));
+      }
+
+      /* 2. Ghost DYSON word */
+      .ghost{
+        position:fixed;
+        z-index:2;
+        left:50%;
+        top:calc(50% - var(--MH) * .36);
+        transform:translate(-50%, 0);
+        font-family:"Inter",sans-serif;
+        font-weight:900;
+        font-size:calc(var(--MH) * .30);
+        line-height:.85;
+        letter-spacing:-.04em;
+        color:rgba(255,255,255,.28);
+        -webkit-text-stroke:1px rgba(255,255,255,.35);
+        text-shadow:0 1px 0 rgba(255,255,255,.35);
+        pointer-events:none;
+        white-space:nowrap;
+        will-change:transform;
+      }
+      .ghost span{
+        display:inline-block;
+        will-change:transform;
+      }
+
+      /* 3. Glass material */
+      .glass{
+        background:linear-gradient(155deg, rgba(250,248,245,.30), rgba(150,144,136,.20) 48%, rgba(205,200,192,.24));
+        backdrop-filter:blur(22px) saturate(1.5);
+        -webkit-backdrop-filter:blur(22px) saturate(1.5);
+        border:1px solid rgba(255,255,255,.5);
+        box-shadow:inset 0 1px 0 rgba(255,255,255,.7), inset 0 -1px 0 rgba(255,255,255,.12), 0 20px 50px -24px rgba(40,30,20,.45);
+      }
+
+      /* 4. Top tabs (5 DysonOnline categories) */
+      .tabs{
+        position:fixed;
+        left:50%;
+        transform:translateX(-50%);
+        top:4.2vh;
+        z-index:30;
+        display:flex;
+        align-items:center;
+        padding:5px;
+        border-radius:999px;
+        gap:2px;
+        max-width:calc(100vw - 24px);
+      }
+      .tabs .pill{
+        position:absolute;
+        left:0;
+        top:5px;
+        height:calc(100% - 10px);
+        border-radius:999px;
+        background:rgba(255,255,255,.92);
+        box-shadow:0 4px 14px -6px rgba(0,0,0,.3);
+        transition:transform .6s var(--ease), width .6s var(--ease);
+        pointer-events:none;
+      }
+      .tabs button{
+        position:relative;
+        z-index:1;
+        height:38px;
+        padding:0 20px;
+        font-weight:600;
+        font-size:13.5px;
+        color:rgba(30,30,32,.75);
+        border-radius:999px;
+        white-space:nowrap;
+        flex-shrink:0;
+        transition:color .35s var(--ease);
+      }
+      .tabs button.on{
+        color:#111;
+      }
+
+      /* 5. Left tool rail */
+      .rail{
+        position:fixed;
+        left:max(18px,1.8vw);
+        top:50%;
+        transform:translateY(-50%);
+        z-index:30;
+        display:flex;
+        flex-direction:column;
+        padding:8px;
+        gap:10px;
+        border-radius:999px;
+      }
+      .rail button{
+        position:relative;
+        width:42px;
+        height:42px;
+        border-radius:50%;
+        display:grid;
+        place-items:center;
+        color:rgba(30,30,32,.82);
+        transition:background .3s var(--ease), color .3s var(--ease), transform .2s var(--ease);
+      }
+      .rail button svg{
+        width:20px;
+        height:20px;
+      }
+      .rail button.on{
+        background:rgba(255,255,255,.9);
+        color:#111;
+      }
+      .rail button:not(.on):hover{
+        background:rgba(255,255,255,.35);
+      }
+      .rail button:active{
+        transform:scale(.92);
+      }
+      .rail .badge{
+        position:absolute;
+        top:4px;
+        right:4px;
+        min-width:16px;
+        height:16px;
+        padding:0 4px;
+        border-radius:999px;
+        background:#111;
+        color:#fff;
+        font-family:"Inter",sans-serif;
+        font-size:10px;
+        font-weight:700;
+        display:none;
+        place-items:center;
+      }
+      .rail .badge.show{
+        display:grid;
+      }
+
+      /* 6. 3D Arc stage & garment/product cards */
+      .stage{
+        position:fixed;
+        inset:0;
+        z-index:10;
+        touch-action:pan-y;
+      }
+      .arc{
+        position:absolute;
+        left:50%;
+        top:50%;
+        width:0;
+        height:0;
+      }
+      .card{
+        position:absolute;
+        width:var(--CW);
+        height:calc(var(--CW) * 1.42);
+        left:calc(var(--CW) * -.5);
+        top:calc(var(--CW) * -.71);
+        border-radius:22px;
+        overflow:hidden;
+        will-change:transform,opacity,filter;
+      }
+      .card .g{
+        position:absolute;
+        left:10%;
+        right:10%;
+        top:7%;
+        height:64%;
+        width:80%;
+        object-fit:contain;
+        filter:drop-shadow(0 14px 14px rgba(40,30,20,.24));
+        pointer-events:none;
+        user-select:none;
+        -webkit-user-drag:none;
+      }
+      .card .n{
+        position:absolute;
+        left:8%;
+        right:8%;
+        bottom:17%;
+        text-align:center;
+        font-weight:600;
+        font-size:calc(var(--CW) * .064);
+        color:#fff;
+        text-shadow:0 1px 8px rgba(0,0,0,.22);
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        pointer-events:none;
+        direction:rtl;
+      }
+      .card .p{
+        position:absolute;
+        left:8%;
+        right:8%;
+        bottom:7%;
+        text-align:center;
+        font-weight:700;
+        font-size:calc(var(--CW) * .068);
+        color:#fff;
+        text-shadow:0 1px 8px rgba(0,0,0,.22);
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        pointer-events:none;
+        direction:rtl;
+      }
+      .card .sheen{
+        position:absolute;
+        inset:-20%;
+        background:linear-gradient(105deg, transparent 40%, rgba(255,255,255,.5) 50%, transparent 60%);
+        transform:translateX(-120%);
+        pointer-events:none;
+      }
+
+      /* 7. Center product & accessories reveal showcase */
+      .model{
+        position:fixed;
+        left:50%;
+        top:23vh;
+        bottom:27vh;
+        transform:translateX(-50%);
+        width:min(20vw, 250px);
+        z-index:50;
+        pointer-events:none;
+      }
+      .fig{
+        position:absolute;
+        inset:0;
+        will-change:clip-path,transform,opacity;
+      }
+      .fig img{
+        position:absolute;
+        inset:0;
+        width:100%;
+        height:100%;
+        object-fit:contain;
+        filter:drop-shadow(0 22px 28px rgba(32,24,18,.26));
+        user-select:none;
+        -webkit-user-drag:none;
+      }
+      #mCur{
+        opacity:0;
+      }
+      #mNext{
+        clip-path:inset(0 0 100% 0);
+      }
+      .grid{
+        position:absolute;
+        inset:0;
+        background:repeating-linear-gradient(0deg, transparent 0 5px, rgba(255,255,255,.22) 5px 6px);
+        mix-blend-mode:screen;
+        clip-path:inset(0 0 100% 0);
+        pointer-events:none;
+      }
+      .scan{
+        position:absolute;
+        left:-14%;
+        right:-14%;
+        top:0;
+        height:2px;
+        background:linear-gradient(90deg, transparent, #fff 18%, #fff 82%, transparent);
+        box-shadow:0 0 18px 4px rgba(255,255,255,.75), 0 0 60px 10px rgba(190,225,255,.45);
+        opacity:0;
+        transform:scaleX(.2);
+        pointer-events:none;
+      }
+      .scan::after{
+        content:"";
+        position:absolute;
+        left:0;
+        right:0;
+        bottom:100%;
+        height:12vh;
+        background:linear-gradient(to top, rgba(220,238,255,.32), transparent);
+      }
+
+      /* Revealed accessories caption (hidden until centered scan completes) */
+      .acc-bar{
+        position:fixed;
+        left:50%;
+        bottom:calc(4.6vh + 98px);
+        transform:translateX(-50%) translateY(8px);
+        z-index:55;
+        max-width:min(540px, calc(100vw - 40px));
+        padding:6px 14px;
+        border-radius:999px;
+        font-size:11.5px;
+        font-weight:500;
+        color:rgba(255,255,255,.95);
+        text-shadow:0 1px 6px rgba(0,0,0,.22);
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        direction:rtl;
+        opacity:0;
+        pointer-events:none;
+        transition:opacity .45s var(--ease), transform .45s var(--ease);
+      }
+      .acc-bar.show{
+        opacity:1;
+        transform:translateX(-50%) translateY(0);
+      }
+
+      /* 8. Side arrows */
+      .arr{
+        position:fixed;
+        top:50%;
+        transform:translateY(-50%);
+        z-index:30;
+        width:46px;
+        height:46px;
+        border-radius:50%;
+        display:grid;
+        place-items:center;
+        color:#222;
+        transition:transform .25s var(--ease), background .25s var(--ease);
+      }
+      .arr svg{
+        width:16px;
+        height:16px;
+      }
+      .arr.prev{
+        left:calc(max(18px,1.8vw) + 76px);
+      }
+      .arr.next{
+        right:max(18px,1.8vw);
+      }
+      .arr:active{
+        transform:translateY(-50%) scale(.92);
+      }
+
+      /* 9. Buy card */
+      .buy{
+        position:fixed;
+        left:50%;
+        transform:translateX(-50%);
+        bottom:4.6vh;
+        z-index:60;
+        width:min(680px, calc(100vw - 32px));
+        display:flex;
+        align-items:center;
+        gap:18px;
+        padding:12px 20px 12px 12px;
+        border-radius:24px;
+        color:#fff;
+        text-shadow:0 1px 6px rgba(0,0,0,.2);
+      }
+      .thumb{
+        position:relative;
+        flex-shrink:0;
+        width:64px;
+        height:64px;
+        border-radius:14px;
+        background:rgba(255,255,255,.28);
+        overflow:hidden;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        padding:6px;
+      }
+      .thumb img{
+        max-width:100%;
+        max-height:100%;
+        width:auto;
+        height:auto;
+        object-fit:contain;
+        filter:drop-shadow(0 6px 8px rgba(0,0,0,.18));
+        will-change:transform;
+        user-select:none;
+        -webkit-user-drag:none;
+      }
+      .info{
+        flex:1;
+        min-width:0;
+        direction:rtl;
+        text-align:right;
+      }
+      .ln{
+        position:relative;
+        height:1.35em;
+        overflow:hidden;
+      }
+      .ln span{
+        position:absolute;
+        inset:0;
+        display:block;
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis;
+        line-height:1.35;
+      }
+      .bname{
+        font-weight:600;
+        font-size:14.5px;
+      }
+      .bprice{
+        font-weight:500;
+        font-size:13px;
+        opacity:.92;
+        margin-top:2px;
+      }
+      .sizes{
+        display:flex;
+        align-items:center;
+        gap:6px;
+        flex-shrink:0;
+        direction:rtl;
+      }
+      .sizes .lbl-s{
+        font-weight:500;
+        font-size:11.5px;
+        opacity:.85;
+        margin-left:2px;
+      }
+      .sizes button{
+        height:28px;
+        padding:0 9px;
+        border-radius:999px;
+        display:grid;
+        place-items:center;
+        background:rgba(255,255,255,.22);
+        color:#fff;
+        font-size:11px;
+        font-weight:600;
+        white-space:nowrap;
+        transition:background .25s var(--ease), color .25s var(--ease), transform .15s var(--ease);
+      }
+      .sizes button.on{
+        background:#fff;
+        color:#111;
+        text-shadow:none;
+      }
+      .sizes button:active{
+        transform:scale(.9);
+      }
+      .colors{
+        flex-shrink:0;
+        min-width:128px;
+        direction:rtl;
+        text-align:right;
+      }
+      .colors .clbl{
+        font-weight:500;
+        font-size:11.5px;
+        opacity:.92;
+        margin-bottom:7px;
+      }
+      .dots{
+        display:flex;
+        align-items:center;
+        gap:8px;
+      }
+      .dots button{
+        width:18px;
+        height:18px;
+        border-radius:50%;
+        border:1px solid rgba(255,255,255,.45);
+        transition:box-shadow .25s var(--ease), transform .2s var(--ease);
+      }
+      .dots button.on{
+        box-shadow:0 0 0 2px rgba(255,255,255,.95), 0 0 0 4px rgba(0,0,0,.15);
+      }
+      .dots button:active{
+        transform:scale(.9);
+      }
+
+      /* Bag popover */
+      .drawer{
+        position:fixed;
+        left:calc(max(18px,1.8vw) + 70px);
+        top:50%;
+        transform:translateY(-50%) scale(.94);
+        z-index:70;
+        width:min(320px, calc(100vw - 96px));
+        padding:16px;
+        border-radius:22px;
+        color:#fff;
+        direction:rtl;
+        opacity:0;
+        pointer-events:none;
+        transition:opacity .3s var(--ease), transform .3s var(--ease);
+      }
+      .drawer.open{
+        opacity:1;
+        pointer-events:auto;
+        transform:translateY(-50%) scale(1);
+      }
+      .drawer h3{
+        font-size:14px;
+        font-weight:700;
+        margin-bottom:10px;
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+      }
+      .drawer-list{
+        display:flex;
+        flex-direction:column;
+        gap:8px;
+        max-height:210px;
+        overflow-y:auto;
+      }
+      .drawer-item{
+        display:flex;
+        align-items:center;
+        gap:10px;
+        padding:8px;
+        border-radius:14px;
+        background:rgba(255,255,255,.16);
+        font-size:12px;
+      }
+      .drawer-item img{
+        width:36px;
+        height:36px;
+        object-fit:contain;
+        flex-shrink:0;
+      }
+      .drawer-item .di-t{
+        flex:1;
+        min-width:0;
+      }
+      .drawer-item .di-n{
+        font-weight:600;
+        white-space:nowrap;
+        overflow:hidden;
+        text-overflow:ellipsis;
+      }
+      .drawer-item .di-m{
+        font-size:11px;
+        opacity:.82;
+      }
+      .drawer-add{
+        margin-top:10px;
+        width:100%;
+        height:34px;
+        border-radius:999px;
+        background:rgba(255,255,255,.92);
+        color:#111;
+        font-size:12px;
+        font-weight:700;
+      }
+
+      /* 10. Glass cursor */
+      .cur{
+        position:fixed;
+        left:0;
+        top:0;
+        width:58px;
+        height:58px;
+        margin:-29px 0 0 -29px;
+        z-index:100;
+        pointer-events:none;
+        opacity:0;
+        will-change:transform,opacity;
+      }
+      .cur .ring{
+        position:absolute;
+        inset:0;
+        border-radius:50%;
+        border:1.5px solid rgba(255,255,255,.95);
+        background:rgba(255,255,255,.14);
+        backdrop-filter:blur(6px);
+        -webkit-backdrop-filter:blur(6px);
+        box-shadow:0 6px 20px -8px rgba(0,0,0,.35);
+        transition:transform .5s var(--ease), background .5s var(--ease), border-color .5s var(--ease);
+      }
+      .cur .dot{
+        position:absolute;
+        left:50%;
+        top:50%;
+        width:6px;
+        height:6px;
+        margin:-3px 0 0 -3px;
+        border-radius:50%;
+        background:#fff;
+        transition:transform .4s var(--ease), opacity .4s var(--ease);
+      }
+      .cur .cl{
+        position:absolute;
+        inset:0;
+        display:grid;
+        place-items:center;
+        font-family:"Inter",sans-serif;
+        font-weight:700;
+        font-size:10px;
+        letter-spacing:.12em;
+        opacity:0;
+        transform:scale(.6);
+        transition:opacity .45s var(--ease), transform .45s var(--ease);
+      }
+      .cur .cl.try-t{color:#111}
+      .cur .cl.drag-t{color:#fff}
+      .cur.try .ring{
+        transform:scale(1.5);
+        background:rgba(255,255,255,.92);
+      }
+      .cur.try .dot{
+        opacity:0;
+        transform:scale(0);
+      }
+      .cur.try .cl.try-t{
+        opacity:1;
+        transform:scale(1);
+      }
+      .cur.drag .ring{
+        transform:scale(1.2);
+      }
+      .cur.drag .dot{
+        opacity:0;
+        transform:scale(0);
+      }
+      .cur.drag .cl.drag-t{
+        opacity:1;
+        transform:scale(1);
+      }
+      .cur.btn .ring{
+        transform:scale(.6);
+      }
+      .cur.down .ring{
+        transform:scale(1.05);
+      }
+      @media (pointer:coarse){
+        .cur{display:none}
+      }
+
+      /* Phones <= 767px */
+      @media (max-width:767px){
+        .tabs{
+          overflow-x:auto;
+          scrollbar-width:none;
+        }
+        .tabs::-webkit-scrollbar{display:none}
+        .tabs button{
+          height:32px;
+          padding:0 13px;
+          font-size:12px;
+        }
+        .rail{
+          left:10px;
+          top:auto;
+          bottom:calc(4.6vh + 150px);
+          transform:none;
+          padding:6px;
+          gap:8px;
+        }
+        .rail button{
+          width:34px;
+          height:34px;
+        }
+        .rail button svg{
+          width:17px;
+          height:17px;
+        }
+        .arr{
+          display:none;
+        }
+        .model{
+          top:19vh;
+          bottom:32vh;
+          width:min(38vw, 195px);
+        }
+        .acc-bar{
+          bottom:calc(4.6vh + 146px);
+          max-width:calc(100vw - 110px);
+          font-size:10.5px;
+        }
+        .buy{
+          flex-wrap:wrap;
+          gap:10px 12px;
+          padding:10px 12px;
+          border-radius:20px;
+        }
+        .thumb{
+          width:50px;
+          height:50px;
+          border-radius:12px;
+        }
+        .info{
+          flex:1 1 calc(100% - 72px);
+        }
+        .sizes{
+          margin-right:auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="room" id="room"></div>
+
+    <div class="ghost" id="ghost" aria-hidden="true"><span>D</span><span>Y</span><span>S</span><span>O</span><span>N</span></div>
+
+    <nav class="tabs glass" id="tabs" aria-label="دسته‌بندی محصولات">
+      <div class="pill" id="pill"></div>
+      <button type="button" class="on" data-cat="0">سشوار</button>
+      <button type="button" data-cat="1">ایررپ</button>
+      <button type="button" data-cat="2">اتو مو</button>
+      <button type="button" data-cat="3">جارو و نظافت</button>
+      <button type="button" data-cat="4">تصفیه هوا</button>
+    </nav>
+
+    <aside class="rail glass" id="rail" aria-label="ابزارها">
+      <button type="button" class="on" id="toolView" aria-label="نمایش فضایی">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2.5 3.5 7.2v9.6L12 21.5l8.5-4.7V7.2L12 2.5Zm0 2.2 6.2 3.4L12 11.5 5.8 8.1 12 4.7Zm-6.5 5.1 5.5 3v6.1l-5.5-3V9.8Zm7.5 9.1v-6.1l5.5-3v6.1l-5.5 3Z"/>
+        </svg>
+      </button>
+      <button type="button" id="toolBag" aria-label="سبد خرید">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="20" r="1.4"/>
+          <circle cx="17" cy="20" r="1.4"/>
+          <path d="M3 4h2l2.4 10.6a1.5 1.5 0 0 0 1.5 1.2h7.9a1.5 1.5 0 0 0 1.4-1.1L20 7.5H6"/>
+        </svg>
+        <span class="badge" id="bagBadge">0</span>
+      </button>
+      <button type="button" id="toolAcc" aria-label="متعلقات محصول">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="4" y="4" width="7" height="7" rx="1.5"/>
+          <rect x="13" y="4" width="7" height="7" rx="1.5"/>
+          <rect x="4" y="13" width="7" height="7" rx="1.5"/>
+          <rect x="13" y="13" width="7" height="7" rx="1.5"/>
+        </svg>
+      </button>
+      <button type="button" id="toolWarranty" aria-label="گارانتی و اصالت">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3 5 6v5.5c0 4.5 3 8.5 7 9.5 4-1 7-5 7-9.5V6l-7-3Z"/>
+          <path d="m9 12 2 2 4-4"/>
+        </svg>
+      </button>
+    </aside>
+
+    <div class="drawer glass" id="drawer" aria-hidden="true">
+      <h3>
+        <span>سبد انتخابی دایسون</span>
+        <span id="drawerCount" style="font-size:11px;opacity:.8">۰ کالا</span>
+      </h3>
+      <div class="drawer-list" id="drawerList"></div>
+      <button type="button" class="drawer-add" id="drawerAdd">افزودن محصول فعلی به سبد</button>
+    </div>
+
+    <main class="stage" id="stage">
+      <div class="arc" id="arc"></div>
+    </main>
+
+    <div class="model" id="model" aria-hidden="true">
+      <div class="fig" id="mCur"><img id="mCurImg" alt="" draggable="false" /></div>
+      <div class="fig" id="mNext"><img id="mNextImg" alt="" draggable="false" /></div>
+      <div class="grid" id="grid"></div>
+      <div class="scan" id="scan"></div>
+    </div>
+
+    <div class="acc-bar glass" id="accBar"></div>
+
+    <button type="button" class="arr prev glass" id="prev" aria-label="محصول قبلی">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10 3 5 8l5 5"/>
+      </svg>
+    </button>
+    <button type="button" class="arr next glass" id="next" aria-label="محصول بعدی">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 3 5 5-5 5"/>
+      </svg>
+    </button>
+
+    <section class="buy glass" id="buy" aria-label="مشخصات محصول انتخاب‌شده">
+      <div class="thumb"><img id="bThumb" alt="" draggable="false" /></div>
+      <div class="info">
+        <div class="ln bname" id="bName"></div>
+        <div class="ln bprice" id="bPrice"></div>
+      </div>
+      <div class="sizes" id="sizes">
+        <span class="lbl-s">گارانتی</span>
+        <button type="button" class="on">۱ ساله</button>
+        <button type="button">۲ ساله</button>
+      </div>
+      <div class="colors">
+        <div class="ln clbl" id="bColor"></div>
+        <div class="dots" id="dots"></div>
+      </div>
+    </section>
+
+    <div class="cur" id="cur" aria-hidden="true">
+      <div class="ring"></div>
+      <div class="dot"></div>
+      <div class="cl try-t">TRY ON</div>
+      <div class="cl drag-t">DRAG</div>
+    </div>
+
+    <script>
+      (() => {
+        const CATEGORIES = [
+          {
+            title: "سشوار",
+            items: [
+              {
+                id: 24279,
+                n: "Supersonic Nural Ceramic Pink HD16",
+                p: 119500000,
+                base: "#edd4cc",
+                acc: "متعلقات: دیفیوزر Wave+Curl · نازل حالت‌دهنده · سری ضدوز · سری ملایم · شانه پهن",
+                c: [["Ceramic Pink / Rose Gold","#eed5cd"],["Prussian Blue / Copper","#26396b"],["Red Velvet / Gold","#8f1826"],["Jasper Plum","#5b405b"]]
+              },
+              {
+                id: 19988,
+                n: "Supersonic Nural Kanzan Pink HD16",
+                p: 80500000,
+                base: "#e7b9b5",
+                acc: "متعلقات: دیفیوزر Wave+Curl · نازل متمرکزکننده · سری ضدوز · سری ملایم · جعبه نگهداری",
+                c: [["Kanzan Pink","#e8b8b4"],["Vinca Blue / Topaz","#33469e"],["Onyx Black / Gold","#242529"],["Strawberry Bronze","#ba6f58"]]
+              },
+              {
+                id: 19328,
+                n: "Supersonic Nural Red Velvet/Gold HD16",
+                p: 76500000,
+                base: "#8f1725",
+                acc: "متعلقات: دیفیوزر موج‌ساز · نازل حالت‌دهنده · سری ملایم · سری ضدوز · جعبه مخملی قرمز",
+                c: [["Red Velvet / Gold","#8f1725"],["Prussian Blue / Copper","#253869"],["Ceramic Pink / Rose Gold","#eed5cd"],["Jasper Plum","#5a3f5a"]]
+              },
+              {
+                id: 18423,
+                n: "Supersonic R Kanzan Pink HD17",
+                p: 0,
+                base: "#ebc8bf",
+                acc: "متعلقات: نازل قدرتمند · دیفیوزر حرفه‌ای · شانه دندانه پهن · سری ضدوز · کیف نگهداری",
+                c: [["Kanzan Pink","#ebc8bf"],["Vinca Blue / Topaz","#2c3e94"],["Jasper Plum","#5a405c"],["Onyx Black","#232428"]]
+              },
+              {
+                id: 18356,
+                n: "Supersonic R Vinca Blue/Topaz HD18",
+                p: 0,
+                base: "#2c3d91",
+                acc: "متعلقات: دیفیوزر · نازل حالت‌دهنده · شانه دندانه پهن · سری ملایم · سری ضدوز",
+                c: [["Vinca Blue / Topaz","#2c3d91"],["Red Velvet / Gold","#8f1725"],["Ceramic Pink","#eed5cd"],["Ceramic Apricot","#e58a4b"]]
+              },
+              {
+                id: 18351,
+                n: "Supersonic R Ceramic Pink HD17",
+                p: 0,
+                base: "#eed5cd",
+                acc: "متعلقات: دیفیوزر حرفه‌ای · نازل متمرکزکننده · سری ضدوز · سری جریان ملایم",
+                c: [["Ceramic Pink / Rose Gold","#eed5cd"],["Prussian Blue","#26396b"],["Jasper Plum","#5b405b"],["Nickel / Copper","#9fa3a9"]]
+              },
+              {
+                id: 18346,
+                n: "Supersonic R Jasper Plum HD17",
+                p: 0,
+                base: "#5b415c",
+                acc: "متعلقات: نازل حالت‌دهنده · دیفیوزر حرفه‌ای · سری ضدوز · سری ملایم · کیف نگهداری",
+                c: [["Jasper Plum","#5b415c"],["Red Velvet / Gold","#8f1725"],["Ceramic Pink","#eed5cd"],["Vinca Blue","#2c3d91"]]
+              }
+            ]
+          },
+          {
+            title: "ایررپ",
+            items: [
+              {
+                id: 23207,
+                n: "Airwrap Jasper Plum SW HS09 (2026)",
+                p: 177500000,
+                base: "#5d445d",
+                acc: "متعلقات: لوله فر مخروطی · برس صاف‌کننده · برس گرد · سری خشک‌کن · اتوی Co-anda2x · کیف",
+                c: [["Jasper Plum","#5d445d"],["Ceramic Pink / Rose Gold","#eed5cd"],["Red Velvet / Gold","#8f1725"],["Prussian Blue / Copper","#253869"]]
+              },
+              {
+                id: 22745,
+                n: "Airwrap i.d. Ceramic Apricot HS08",
+                p: 145000000,
+                base: "#e68c4c",
+                acc: "متعلقات: لوله فر مخروطی · برس صاف‌کننده · برس حجم‌دهنده · سری ضدوز · خشک‌کن · جعبه",
+                c: [["Ceramic Apricot / Topaz","#e68c4c"],["Vinca Blue / Topaz","#2f4296"],["Red Velvet / Gold","#8f1725"],["Jasper Plum","#5d445d"]]
+              },
+              {
+                id: 22740,
+                n: "Airwrap Ceramic Apricot SW HS09",
+                p: 165500000,
+                base: "#e68c4c",
+                acc: "متعلقات: لوله فر Co-anda2x · برس صاف‌کننده · برس گرد · سری خشک‌کن · جعبه زردآلویی",
+                c: [["Ceramic Apricot / Topaz","#e68c4c"],["Ceramic Pink / Rose Gold","#eed5cd"],["Prussian Blue / Copper","#253869"],["Onyx Black / Gold","#26272b"]]
+              },
+              {
+                id: 22203,
+                n: "Airwrap Red Velvet/Gold SW HS09",
+                p: 195000000,
+                base: "#8c1625",
+                acc: "متعلقات: لوله فر ۳۰ و ۴۰mm · برس صاف‌کننده · برس گرد · خشک‌کن سریع · جعبه مخملی",
+                c: [["Red Velvet / Gold","#8c1625"],["Jasper Plum","#5d445d"],["Ceramic Apricot","#e68c4c"],["Prussian Blue","#253869"]]
+              },
+              {
+                id: 18366,
+                n: "Airwrap Ceramic Pink/Rose Gold HS09",
+                p: 162500000,
+                base: "#eed5cd",
+                acc: "متعلقات: لوله فر Co-anda2x · برس صاف‌کننده · برس حجم‌دهنده · خشک‌کن · جعبه سرامیکی",
+                c: [["Ceramic Pink / Rose Gold","#eed5cd"],["Vinca Blue / Topaz","#2f4296"],["Red Velvet / Gold","#8c1625"],["Jasper Plum","#5d445d"]]
+              },
+              {
+                id: 18392,
+                n: "Airwrap Jasper Plum SW HS09",
+                p: 171000000,
+                base: "#5c435c",
+                acc: "متعلقات: لوله فر Co-anda2x · برس حجم‌دهنده · برس نرم · نازل خشک‌کن · جعبه نگهداری",
+                c: [["Jasper Plum","#5c435c"],["Ceramic Pink / Rose Gold","#eed5cd"],["Ceramic Apricot","#e68c4c"],["Onyx Black","#232428"]]
+              },
+              {
+                id: 17974,
+                n: "Airwrap i.d. Red Velvet/Gold HS08",
+                p: 145000000,
+                base: "#8c1625",
+                acc: "متعلقات: لوله فر مخروطی · برس صاف‌کننده · برس گرد · سری ضدوز · خشک‌کن · کیف لوکس",
+                c: [["Red Velvet / Gold","#8c1625"],["Prussian Blue / Copper","#253869"],["Ceramic Pink","#eed5cd"],["Strawberry Bronze","#ba6f58"]]
+              }
+            ]
+          },
+          {
+            title: "اتو مو",
+            items: [
+              {
+                id: 18323,
+                n: "Airstrait PBlue/Rich Copper HT01",
+                p: 123500000,
+                base: "#2c3d72",
+                acc: "متعلقات: نمای باز و بسته جریان هوا · پد حرارتی ضدلغزش · دوشاخه ایمنی PRCD",
+                c: [["Prussian Blue / Copper","#2c3d72"],["Ceramic Pink / Rose Gold","#eed7cf"],["Red Velvet / Gold","#8e1624"],["Jasper Plum","#5f485e"]]
+              },
+              {
+                id: 15859,
+                n: "Airstrait Ceramic Pink/Rose Gold HT01",
+                p: 123500000,
+                base: "#eed7cf",
+                acc: "متعلقات: حالت مرطوب به خشک و خشک · پد نسوز سیلیکونی · نمایشگر LCD هوشمند",
+                c: [["Ceramic Pink / Rose Gold","#eed7cf"],["Prussian Blue / Copper","#2c3d72"],["Amber Silk","#c77e5d"],["Onyx Black / Gold","#242529"]]
+              },
+              {
+                id: 18297,
+                n: "Airstrait Amber Silk HT01",
+                p: 91400000,
+                base: "#c77e5d",
+                acc: "متعلقات: کنترل حرارت هوشمند · پد محافظ سیلیکونی · قفل بازو جهت خشک‌کردن ریشه",
+                c: [["Amber Silk","#c77e5d"],["Ceramic Pink / Rose Gold","#eed7cf"],["Jasper Plum","#5f485e"],["Prussian Blue","#2c3d72"]]
+              },
+              {
+                id: 15876,
+                n: "Airstrait Nickel/Copper HT01",
+                p: 116200000,
+                base: "#8b8e93",
+                acc: "متعلقات: بدنه نیکل و مس · پد ایمن ضدحرارت · ۳ دمای مرطوب و ۳ دمای خشک",
+                c: [["Nickel / Copper","#8b8e93"],["Prussian Blue / Copper","#2c3d72"],["Red Velvet / Gold","#8e1624"],["Ceramic Pink","#eed7cf"]]
+              },
+              {
+                id: 22939,
+                n: "Airstrait Ceramic Apricot HT01",
+                p: 0,
+                base: "#e58d4f",
+                acc: "متعلقات: جریان هوا بدون صفحات داغ · پد نسوز · نمایشگر دیجیتال فشار و دما",
+                c: [["Ceramic Apricot","#e58d4f"],["Ceramic Pink","#eed7cf"],["Vinca Blue","#2c3d91"],["Onyx Black","#242529"]]
+              },
+              {
+                id: 18381,
+                n: "Airstrait Red Velvet/Gold HT01",
+                p: 0,
+                base: "#8e1624",
+                acc: "متعلقات: نسخه ویژه قرمز مخملی و طلایی · پد محافظ نسوز · موتور ۱۶۰۰ وات",
+                c: [["Red Velvet / Gold","#8e1624"],["Jasper Plum","#5f485e"],["Prussian Blue","#2c3d72"],["Ceramic Pink","#eed7cf"]]
+              },
+              {
+                id: 15869,
+                n: "Airstrait Jasper Plum HT01",
+                p: 0,
+                base: "#5f485e",
+                acc: "متعلقات: جریان هوای متمرکز · پد حرارتی هم‌رنگ · قفل ایمنی و خاموشی خودکار",
+                c: [["Jasper Plum","#5f485e"],["Red Velvet / Gold","#8e1624"],["Ceramic Apricot","#e58d4f"],["Nickel / Copper","#8b8e93"]]
+              }
+            ]
+          },
+          {
+            title: "جارو و نظافت",
+            items: [
+              {
+                id: 22329,
+                n: "جاروشارژی دایسون V16 Piston Animal",
+                p: 240000000,
+                base: "#b6793c",
+                acc: "متعلقات: پارویی Submarine · برس ضدگره مو · نازل باریک · برس گردگیری · پایه شارژ دیواری",
+                c: [["Copper / Matte Black","#b6793c"],["Prussian Blue / Gold","#273b73"],["Nickel / Red","#8e9299"],["Onyx Black","#242529"]]
+              },
+              {
+                id: 18369,
+                n: "جاروشارژی دایسون V12 Detect Slim",
+                p: 159000000,
+                base: "#b58c3b",
+                acc: "متعلقات: برس لیزری Fluffy Optic · برس Motorbar · مینی توربین ضدگره · نازل باریک",
+                c: [["Gold / Nickel","#b58c3b"],["Copper / Iron","#b8683a"],["Prussian Blue","#273b73"],["Graphite Black","#2b2c30"]]
+              },
+              {
+                id: 16827,
+                n: "جارو و تی‌شو هوشمند V15s Submarine",
+                p: 240000000,
+                base: "#23b3c8",
+                acc: "متعلقات: غلتک زمین‌شوی Submarine · برس لیزری Fluffy · برس Motorbar · سری ضدگره",
+                c: [["Submarine Cyan / Nickel","#23b3c8"],["Gold / Iron","#b58c3b"],["Prussian Blue","#273b73"],["Matte Charcoal","#313338"]]
+              },
+              {
+                id: 16809,
+                n: "جاروشارژی دایسون Gen5detect Absolute",
+                p: 283500000,
+                base: "#3c4467",
+                acc: "متعلقات: برس لیزری Fluffy Optic · برس Digital Motorbar · سری ضدگره · نازل توکار",
+                c: [["Prussian Blue / Copper","#3c4467"],["Purple / Nickel","#5e4074"],["Gold / Nickel","#b58c3b"],["Onyx Black","#242529"]]
+              },
+              {
+                id: 16651,
+                n: "طی‌شوی و زمین‌شوی دایسون WashG1",
+                p: 113500000,
+                base: "#2537c7",
+                acc: "متعلقات: تی برقی دوموتوره · مخزن تفکیک آب تمیز و کثیف · داک شارژ و خودتمیزشو",
+                c: [["Cobalt Blue / Matte Black","#2537c7"],["Copper / Charcoal","#b6793c"],["Silver / Nickel","#9ca0a6"],["Onyx Black","#232428"]]
+              },
+              {
+                id: 22945,
+                n: "جاروشارژی هوشمند V12s Submarine",
+                p: 0,
+                base: "#b3893b",
+                acc: "متعلقات: سری شست‌وشوی Submarine · برس لیزری · سری جمع‌آوری مو · پایه دیواری",
+                c: [["Gold / Nickel","#b3893b"],["Submarine Cyan","#23b3c8"],["Prussian Blue","#273b73"],["Graphite","#2b2c30"]]
+              },
+              {
+                id: 21287,
+                n: "جاروشارژی دایسون PencilVac Fluffy Cones",
+                p: 0,
+                base: "#47494e",
+                acc: "متعلقات: برس مخروطی دوتایی Fluffy Cones · پایه شارژ ایستاده مگنتی · نازل درز",
+                c: [["Matte Graphite","#47494e"],["Copper / Black","#b6793c"],["Prussian Blue","#273b73"],["Silver Nickel","#a3a7ad"]]
+              }
+            ]
+          },
+          {
+            title: "تصفیه هوا",
+            items: [
+              {
+                id: 19796,
+                n: "تصفیه هوا دایسون HushJet Compact HJ10",
+                p: 120000000,
+                base: "#198ba3",
+                acc: "متعلقات: فیلتر ۳۶۰ درجه الکترواستاتیک + کربن فعال · کنترل هوشمند اپلیکیشن MyDyson",
+                c: [["Black / Teal","#198ba3"],["Silver / White","#d8dade"],["Satin Copper","#b87a56"],["Steel Violet","#554270"]]
+              },
+              {
+                id: 17402,
+                n: "تصفیه هوا Big+Quiet Formaldehyde BP04",
+                p: 276500000,
+                base: "#27396e",
+                acc: "متعلقات: فیلتر HEPA H13 + K-Carbon + SCO · ریموت کنترل مگنتی · چرخ‌های مخفی",
+                c: [["Prussian Blue / Gold","#27396e"],["Silver / Nickel","#c8ccd1"],["Steel Violet","#554270"],["Warm Cream / Copper","#dfd0c0"]]
+              },
+              {
+                id: 23720,
+                n: "تصفیه هوا HushJet Hot+Cool Pure",
+                p: 0,
+                base: "#e8dfd4",
+                acc: "متعلقات: فیلتر ۳۶۰ درجه + تجزیه فرمالدهید · نازل گرمایش و سرمایش · کنترل هوشمند",
+                c: [["Stone Pink / Copper","#e8dfd4"],["Steel Violet / Bronze","#554270"],["Prussian Blue","#27396e"],["Onyx Charcoal","#2a2b2f"]]
+              },
+              {
+                id: 23714,
+                n: "تصفیه هوا HushJet Big+Quiet Cool",
+                p: 0,
+                base: "#4f3d67",
+                acc: "متعلقات: فیلتر سه‌مرحله‌ای فرمالدهید · چرخش ۳۵۰ درجه · حسگرهای کیفیت هوا و ریموت",
+                c: [["Steel Violet / Bronze","#4f3d67"],["Stone Pink / Copper","#e8dfd4"],["Prussian Blue","#27396e"],["Silver Nickel","#c4c8ce"]]
+              },
+              {
+                id: 23005,
+                n: "تصفیه هوا Big+Quiet Formaldehyde BP06",
+                p: 0,
+                base: "#d2d5da",
+                acc: "متعلقات: فیلتر HEPA H13 + کربن · حسگر CO2 و نمایشگر LCD · ریموت کنترل مگنتی",
+                c: [["White / Silver","#d2d5da"],["Prussian Blue / Gold","#27396e"],["Steel Violet","#4f3d67"],["Satin Copper","#b87a56"]]
+              },
+              {
+                id: 18765,
+                n: "تصفیه و رطوبت‌ساز Humidify+Cool PH05",
+                p: 0,
+                base: "#a78968",
+                acc: "متعلقات: تصفیه HEPA + رطوبت‌ساز UV-C · مخزن آب ۳ لیتری · ریموت کنترل مگنتی",
+                c: [["White / Gold","#a78968"],["Prussian Blue / Gold","#27396e"],["Silver / Nickel","#b8bcc2"],["Rose Copper","#c8866b"]]
+              },
+              {
+                id: 17426,
+                n: "تصفیه هوا Big+Quiet Formaldehyde BP03",
+                p: 0,
+                base: "#2f406b",
+                acc: "متعلقات: فیلتر HEPA H13 360° + کربن فعال · ریموت کنترل مگنتی · سنسورهای PM2.5",
+                c: [["Bright Nickel / Prussian Blue","#2f406b"],["Silver / Gold","#c8b48e"],["Steel Violet","#4f3d67"],["Onyx Black","#242529"]]
+              }
+            ]
+          }
+        ];
+
+        const XS_DESK=[0,.215,.345,.432,.49,.52];
+        const XS_MOB=[0,.36,.5,.56,.6,.62];
+        const EASE="cubic-bezier(.2,.8,.2,1)";
+        const SCAN_EASE="cubic-bezier(.65,0,.35,1)";
+        const rmQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
+        let REDUCED=rmQuery.matches;
+        rmQuery.addEventListener?.("change",e=>{REDUCED=e.matches;});
+
+        const room=document.getElementById("room");
+        const ghost=document.getElementById("ghost");
+        const letters=[...ghost.querySelectorAll("span")];
+        const tabs=document.getElementById("tabs");
+        const pill=document.getElementById("pill");
+        const rail=document.getElementById("rail");
+        const stage=document.getElementById("stage");
+        const arc=document.getElementById("arc");
+        const mCur=document.getElementById("mCur");
+        const mNext=document.getElementById("mNext");
+        const mCurImg=document.getElementById("mCurImg");
+        const mNextImg=document.getElementById("mNextImg");
+        const grid=document.getElementById("grid");
+        const scan=document.getElementById("scan");
+        const accBar=document.getElementById("accBar");
+        const prevBtn=document.getElementById("prev");
+        const nextBtn=document.getElementById("next");
+        const bThumb=document.getElementById("bThumb");
+        const bName=document.getElementById("bName");
+        const bPrice=document.getElementById("bPrice");
+        const bColor=document.getElementById("bColor");
+        const sizes=document.getElementById("sizes");
+        const dots=document.getElementById("dots");
+        const cur=document.getElementById("cur");
+        const drawer=document.getElementById("drawer");
+        const drawerList=document.getElementById("drawerList");
+        const drawerCount=document.getElementById("drawerCount");
+        const drawerAdd=document.getElementById("drawerAdd");
+        const bagBadge=document.getElementById("bagBadge");
+        const toolBag=document.getElementById("toolBag");
+        const toolView=document.getElementById("toolView");
+        const toolAcc=document.getElementById("toolAcc");
+        const toolWarranty=document.getElementById("toolWarranty");
+
+        let W=window.innerWidth;
+        let H=window.innerHeight;
+        let CW=0;
+        let catIdx=0;
+        let pos=0;
+        let target=0;
+        let intro=REDUCED?1:0;
+        let shownKey="";
+        let dragging=false;
+        let moved=0;
+        let downX=0;
+        let downY=0;
+        let p0=0;
+        let lastX=0;
+        let lastT=0;
+        let vx=0;
+        let downCard=null;
+        let px=0,py=0,sx=0,sy=0;
+        let tx=W/2,ty=H/2,cx=W/2,cy=H/2;
+        let curVisible=false;
+        let hoverEl=null;
+        let wheelAcc=0;
+        let lastWheel=0;
+        let scanAnims=[];
+        let scanToken=0;
+        let bagItems=[];
+        let forceAccHidden=false;
+
+        // Track selected color index per product id + multi-tier caches
+        const selectedColors=new Map();
+        const imgObjCache=new Map();
+        const recolorCache=new Map();
+        const recolorPending=new Map();
+        const workCanvas=document.createElement("canvas");
+        const workCtx=workCanvas.getContext("2d",{willReadFrequently:true});
+        const rIC=window.requestIdleCallback||(cb=>setTimeout(()=>cb({timeRemaining:()=>12}),40));
+
+        if("serviceWorker" in navigator){
+          navigator.serviceWorker.register("/sw.js").catch(()=>{});
+        }
+
+        const mod=(n,m)=>((n%m)+m)%m;
+        const formatPrice=p=>p>0?p.toLocaleString("fa-IR")+" تومان":"استعلام قیمت";
+        const mainPath=id=>`/products/${id}_main.webp`;
+        const fullPath=id=>`/products/${id}_full.webp`;
+
+        // Color math for realistic Dyson finish recoloring
+        function hexToRgb(hex){
+          const h=hex.replace("#","");
+          return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+        }
+        function rgbToHsl(r,g,b){
+          r/=255;g/=255;b/=255;
+          const max=Math.max(r,g,b),min=Math.min(r,g,b);
+          let h=0,s=0;
+          const l=(max+min)/2;
+          if(max!==min){
+            const d=max-min;
+            s=l>0.5?d/(2-max-min):d/(max+min);
+            switch(max){
+              case r:h=(g-b)/d+(g<b?6:0);break;
+              case g:h=(b-r)/d+2;break;
+              case b:h=(r-g)/d+4;break;
+            }
+            h/=6;
+          }
+          return [h,s,l];
+        }
+        function hslToRgb(h,s,l){
+          if(s===0){const v=Math.round(l*255);return [v,v,v];}
+          const q=l<0.5?l*(1+s):l+s-l*s;
+          const p=2*l-q;
+          const f=t=>{
+            if(t<0)t+=1;
+            if(t>1)t-=1;
+            if(t<1/6)return p+(q-p)*6*t;
+            if(t<1/2)return q;
+            if(t<2/3)return p+(q-p)*(2/3-t)*6;
+            return p;
+          };
+          return [Math.round(f(h+1/3)*255),Math.round(f(h)*255),Math.round(f(h-1/3)*255)];
+        }
+        function loadImg(url){
+          if(imgObjCache.has(url))return imgObjCache.get(url);
+          const prom=new Promise((res,rej)=>{
+            const im=new Image();
+            im.decoding="async";
+            im.onload=()=>{
+              if(im.decode){
+                im.decode().then(()=>res(im),()=>res(im));
+              }else{
+                res(im);
+              }
+            };
+            im.onerror=rej;
+            im.src=url;
+          });
+          imgObjCache.set(url,prom);
+          return prom;
+        }
+        function getVariantUrl(srcUrl,baseHex,targetHex,isDefault){
+          if(isDefault){
+            loadImg(srcUrl).catch(()=>{});
+            return Promise.resolve(srcUrl);
+          }
+          const key=`${srcUrl}::${targetHex}`;
+          if(recolorCache.has(key))return Promise.resolve(recolorCache.get(key));
+          if(recolorPending.has(key))return recolorPending.get(key);
+
+          const task=(async()=>{
+            const im=await loadImg(srcUrl);
+            const maxSide=srcUrl.includes("_main.")?400:560;
+            const scale=Math.min(1,maxSide/Math.max(im.naturalWidth,im.naturalHeight));
+            const w=Math.max(1,Math.round(im.naturalWidth*scale));
+            const h=Math.max(1,Math.round(im.naturalHeight*scale));
+            workCanvas.width=w;
+            workCanvas.height=h;
+            workCtx.clearRect(0,0,w,h);
+            workCtx.drawImage(im,0,0,w,h);
+            const imgData=workCtx.getImageData(0,0,w,h);
+            const d=imgData.data;
+
+            const [br,bg,bb]=hexToRgb(baseHex);
+            const [bh,bs,bl]=rgbToHsl(br,bg,bb);
+            const [tr,tg,tb]=hexToRgb(targetHex);
+            const [th,ts,tl]=rgbToHsl(tr,tg,tb);
+            const lShift=(tl-bl)*0.62;
+            const bsSafe=Math.max(0.16,bs);
+
+            for(let i=0;i<d.length;i+=4){
+              if(d[i+3]<10)continue;
+              const [ph,ps,pl]=rgbToHsl(d[i],d[i+1],d[i+2]);
+
+              if(pl<0.20&&ps<0.24)continue;
+              if(pl>0.94&&ps<0.12)continue;
+
+              let recolor=false;
+              if(bs>0.16){
+                const dh=Math.min(Math.abs(ph-bh),1-Math.abs(ph-bh));
+                if(ps>0.46&&dh>0.18)continue;
+                if(dh<=0.24||(ps<0.26&&pl>=0.22&&pl<=0.90))recolor=true;
+              }else{
+                if(pl>=0.22&&pl<=0.91&&ps<0.28)recolor=true;
+              }
+              if(!recolor)continue;
+
+              const ns=ts<0.11?Math.min(ps,ts*1.1):Math.max(0.18,Math.min(0.92,ts*(0.55+0.65*Math.min(1,ps/bsSafe))));
+              const nl=Math.max(0.07,Math.min(0.94,pl+lShift*(1-Math.abs(pl-0.5)*1.1)));
+              const [nr,ng,nb]=hslToRgb(th,ns,nl);
+              d[i]=nr;d[i+1]=ng;d[i+2]=nb;
+            }
+            workCtx.putImageData(imgData,0,0);
+            const blob=await new Promise(r=>workCanvas.toBlob(r,"image/webp",0.92));
+            const out=blob?URL.createObjectURL(blob):workCanvas.toDataURL("image/webp",0.92);
+            await loadImg(out).catch(()=>{});
+            recolorCache.set(key,out);
+            recolorPending.delete(key);
+            return out;
+          })();
+          recolorPending.set(key,task);
+          return task;
+        }
+
+        function prewarmItemColors(item){
+          rIC(()=>{
+            const m=mainPath(item.id),f=fullPath(item.id);
+            for(let ci=1;ci<item.c.length;ci++){
+              getVariantUrl(m,item.base,item.c[ci][1],false).catch(()=>{});
+              getVariantUrl(f,item.base,item.c[ci][1],false).catch(()=>{});
+            }
+          });
+        }
+
+        function warmAllCategories(){
+          const urls=[];
+          CATEGORIES.forEach((cat,ci)=>{
+            if(ci===catIdx)return;
+            cat.items.forEach(it=>{
+              urls.push(mainPath(it.id),fullPath(it.id));
+            });
+          });
+          let idx=0;
+          function nextBatch(){
+            if(idx>=urls.length)return;
+            const batch=urls.slice(idx,idx+4);
+            idx+=4;
+            Promise.allSettled(batch.map(u=>loadImg(u))).then(()=>{
+              if(idx<urls.length)rIC(nextBatch);
+            });
+          }
+          rIC(nextBatch);
+        }
+
+        function measure(){
+          W=window.innerWidth;
+          H=window.innerHeight;
+          CW=W<=767?Math.min(W*.30,170):Math.min(W*.148,H*.33);
+          document.documentElement.style.setProperty("--CW",CW+"px");
+          movePill();
+        }
+
+        function movePill(){
+          const on=tabs.querySelector("button.on");
+          if(!on)return;
+          pill.style.width=on.offsetWidth+"px";
+          pill.style.transform=`translateX(${on.offsetLeft}px)`;
+        }
+
+        // Build 14 arc card slots (2 copies of the active category's 7 items)
+        const cards=[];
+        for(let i=0;i<14;i++){
+          const card=document.createElement("div");
+          card.className="card glass";
+          card.dataset.i=String(i);
+          card.innerHTML=`<img class="g" alt="" decoding="async" draggable="false" /><div class="n"></div><div class="p"></div><div class="sheen"></div>`;
+          const sheen=card.querySelector(".sheen");
+          card.addEventListener("pointerenter",()=>{
+            if(REDUCED||dragging)return;
+            sheen.getAnimations().forEach(a=>a.cancel());
+            sheen.animate([{transform:"translateX(-120%)"},{transform:"translateX(120%)"}],{duration:850,easing:EASE});
+          });
+          arc.appendChild(card);
+          cards.push({
+            el:card,
+            img:card.querySelector(".g"),
+            nameEl:card.querySelector(".n"),
+            priceEl:card.querySelector(".p"),
+            seed:i*1.37,
+            lastVis:"",
+            lastOp:"",
+            lastZ:"",
+            lastFlt:""
+          });
+        }
+
+        function syncArcCards(){
+          const items=CATEGORIES[catIdx].items;
+          for(let i=0;i<cards.length;i++){
+            const item=items[i%7];
+            const cIdx=selectedColors.get(item.id)||0;
+            const mainSrc=mainPath(item.id);
+            cards[i].nameEl.textContent=item.n;
+            cards[i].priceEl.textContent=formatPrice(item.p);
+            cards[i].img.alt=item.n;
+            if(cIdx===0){
+              cards[i].img.src=mainSrc;
+            }else{
+              const key=`${mainSrc}::${item.c[cIdx][1]}`;
+              if(recolorCache.has(key)){
+                cards[i].img.src=recolorCache.get(key);
+              }else{
+                cards[i].img.src=mainSrc;
+                getVariantUrl(mainSrc,item.base,item.c[cIdx][1],false).then(url=>{
+                  if(CATEGORIES[catIdx].items[i%7].id===item.id){
+                    cards[i].img.src=url;
+                  }
+                });
+              }
+            }
+          }
+          // Preload & decode all _main and _full images for current category immediately
+          Promise.allSettled(
+            items.flatMap(it=>[loadImg(mainPath(it.id)),loadImg(fullPath(it.id))])
+          ).then(()=>warmAllCategories());
+        }
+
+        function xAt(a){
+          const k=Math.min(5,Math.max(0,a));
+          const i=Math.floor(k);
+          const f=k-i;
+          const xs=W<=767?XS_MOB:XS_DESK;
+          const v=i>=5?xs[5]:xs[i]+(xs[i+1]-xs[i])*f;
+          return v*W;
+        }
+
+        function roll(el,text){
+          if(REDUCED){
+            el.innerHTML="";
+            const s=document.createElement("span");
+            s.textContent=text;
+            el.appendChild(s);
+            return;
+          }
+          const prev=el.lastElementChild;
+          [...el.children].forEach(c=>{if(c!==prev)c.remove();});
+          if(prev){
+            prev.getAnimations().forEach(a=>a.cancel());
+            const out=prev.animate([{transform:"translateY(0)"},{transform:"translateY(-110%)"}],{duration:420,easing:EASE,fill:"forwards"});
+            out.onfinish=()=>prev.remove();
+          }
+          const next=document.createElement("span");
+          next.textContent=text;
+          el.appendChild(next);
+          next.animate([{transform:"translateY(110%)"},{transform:"translateY(0)"}],{duration:420,easing:EASE,fill:"forwards"});
+        }
+
+        function updateThumb(item,cIdx,animateThumb){
+          const mainSrc=mainPath(item.id);
+          const targetHex=item.c[cIdx][1];
+          getVariantUrl(mainSrc,item.base,targetHex,cIdx===0).then(url=>{
+            bThumb.src=url;
+            if(animateThumb&&!REDUCED){
+              bThumb.getAnimations().forEach(a=>a.cancel());
+              bThumb.animate([{transform:"translateY(70%) scale(.8)"},{transform:"translateY(0) scale(1)"}],{duration:440,easing:EASE});
+            }
+          });
+        }
+
+        function updateBuy(idx){
+          const item=CATEGORIES[catIdx].items[idx];
+          const cIdx=selectedColors.get(item.id)||0;
+          roll(bName,item.n);
+          roll(bPrice,formatPrice(item.p));
+          updateThumb(item,cIdx,true);
+
+          dots.innerHTML="";
+          item.c.forEach(([cname,chex],ci)=>{
+            const dot=document.createElement("button");
+            dot.type="button";
+            dot.style.background=chex;
+            dot.setAttribute("aria-label",cname);
+            if(ci===cIdx)dot.classList.add("on");
+            dot.addEventListener("click",()=>{
+              selectedColors.set(item.id,ci);
+              dots.querySelector(".on")?.classList.remove("on");
+              dot.classList.add("on");
+              roll(bColor,"رنگ · "+cname);
+              applyColorChange(item,ci);
+            });
+            dots.appendChild(dot);
+          });
+          roll(bColor,"رنگ · "+item.c[cIdx][0]);
+        }
+
+        async function applyColorChange(item,cIdx){
+          const targetHex=item.c[cIdx][1];
+          const mainSrc=mainPath(item.id);
+          const fullSrc=fullPath(item.id);
+          const [newMainUrl,newFullUrl]=await Promise.all([
+            getVariantUrl(mainSrc,item.base,targetHex,cIdx===0),
+            getVariantUrl(fullSrc,item.base,targetHex,cIdx===0)
+          ]);
+          bThumb.src=newMainUrl;
+          for(let i=0;i<cards.length;i++){
+            if(CATEGORIES[catIdx].items[i%7].id===item.id){
+              cards[i].img.src=newMainUrl;
+            }
+          }
+          const activeIdx=mod(Math.round(target),7);
+          if(CATEGORIES[catIdx].items[activeIdx].id===item.id){
+            runShowcaseScan(newFullUrl,item.acc,true);
+          }
+        }
+
+        function cancelScan(){
+          scanAnims.forEach(a=>a.cancel());
+          scanAnims=[];
+        }
+
+        function runShowcaseScan(fullUrl,accText,isColorSwap){
+          cancelScan();
+          const tok=++scanToken;
+          if(REDUCED){
+            mCurImg.src=fullUrl;
+            mCur.style.opacity="1";
+            mNext.style.clipPath="inset(0 0 100% 0)";
+            accBar.textContent=accText;
+            if(!forceAccHidden)accBar.classList.add("show");
+            return;
+          }
+          mNextImg.src=fullUrl;
+          accBar.classList.remove("show");
+          const dur=isColorSwap?360:540;
+          const a1=mNext.animate([{clipPath:"inset(0 0 100% 0)"},{clipPath:"inset(0 0 0% 0)"}],{duration:dur,easing:SCAN_EASE,fill:"forwards"});
+          const a2=grid.animate([{clipPath:"inset(0 0 100% 0)"},{clipPath:"inset(0 0 0 0)",offset:.5},{clipPath:"inset(100% 0 0 0)"}],{duration:Math.round(dur*1.12),easing:SCAN_EASE});
+          const a3=scan.animate([
+            {top:"0%",transform:"scaleX(.2)",opacity:0},
+            {top:"6%",transform:"scaleX(1)",opacity:1,offset:.08},
+            {top:"94%",transform:"scaleX(1)",opacity:1,offset:.92},
+            {top:"100%",transform:"scaleX(.2)",opacity:0}
+          ],{duration:dur,easing:SCAN_EASE});
+          const a4=mNext.animate([{transform:"scale(1.015)"},{transform:"scale(1)"}],{duration:dur+180,easing:"ease-out"});
+          scanAnims=[a1,a2,a3,a4];
+          a1.onfinish=()=>{
+            if(tok!==scanToken)return;
+            mCurImg.src=fullUrl;
+            mCur.style.opacity="1";
+            cancelScan();
+            accBar.textContent=accText;
+            if(!forceAccHidden)accBar.classList.add("show");
+          };
+        }
+
+        async function tryOn(idx){
+          const item=CATEGORIES[catIdx].items[idx];
+          shownKey=`${catIdx}:${idx}`;
+          updateBuy(idx);
+          const cIdx=selectedColors.get(item.id)||0;
+          const fullSrc=fullPath(item.id);
+          const url=await getVariantUrl(fullSrc,item.base,item.c[cIdx][1],cIdx===0);
+          if(shownKey!==`${catIdx}:${idx}`)return;
+          runShowcaseScan(url,item.acc,false);
+          prewarmItemColors(item);
+        }
+
+        // Category tabs (5 categories from dysononline.ir)
+        tabs.querySelectorAll("button").forEach(btn=>{
+          btn.addEventListener("click",()=>{
+            const nextCat=Number(btn.dataset.cat);
+            tabs.querySelector(".on")?.classList.remove("on");
+            btn.classList.add("on");
+            movePill();
+            if(nextCat!==catIdx){
+              catIdx=nextCat;
+              shownKey="";
+              cancelScan();
+              mCur.style.opacity="0";
+              accBar.classList.remove("show");
+              syncArcCards();
+            }
+            target+=7;
+          });
+        });
+
+        // Rail tools
+        function renderDrawer(){
+          drawerCount.textContent=bagItems.length.toLocaleString("fa-IR")+" کالا";
+          if(bagItems.length===0){
+            drawerList.innerHTML=`<div style="font-size:12px;opacity:.8;padding:12px 4px;text-align:center">هنوز محصولی به سبد اضافه نشده است.</div>`;
+          }else{
+            drawerList.innerHTML="";
+            bagItems.forEach((b,bi)=>{
+              const row=document.createElement("div");
+              row.className="drawer-item";
+              row.innerHTML=`<img src="${b.thumb}" alt="" /><div class="di-t"><div class="di-n">${b.name}</div><div class="di-m">${b.color} · ${b.warranty} · ${formatPrice(b.price)}</div></div><button type="button" aria-label="حذف" style="font-size:14px;padding:4px">×</button>`;
+              row.querySelector("button").addEventListener("click",()=>{
+                bagItems.splice(bi,1);
+                updateBagBadge();
+                renderDrawer();
+              });
+              drawerList.appendChild(row);
+            });
+          }
+        }
+        function updateBagBadge(){
+          bagBadge.textContent=String(bagItems.length);
+          bagBadge.classList.toggle("show",bagItems.length>0);
+        }
+
+        rail.querySelectorAll("button").forEach(btn=>{
+          btn.addEventListener("click",()=>{
+            if(btn===toolBag){
+              drawer.classList.toggle("open");
+              renderDrawer();
+            }else{
+              drawer.classList.remove("open");
+            }
+            if(btn===toolAcc){
+              forceAccHidden=!forceAccHidden;
+              if(forceAccHidden)accBar.classList.remove("show");
+              else if(accBar.textContent)accBar.classList.add("show");
+            }else if(btn===toolWarranty){
+              const chips=[...sizes.querySelectorAll("button")];
+              const curOn=sizes.querySelector(".on");
+              const nextChip=chips[(chips.indexOf(curOn)+1)%chips.length];
+              curOn?.classList.remove("on");
+              nextChip.classList.add("on");
+            }
+            rail.querySelector(".on")?.classList.remove("on");
+            btn.classList.add("on");
+          });
+        });
+
+        drawerAdd.addEventListener("click",()=>{
+          const idx=mod(Math.round(target),7);
+          const item=CATEGORIES[catIdx].items[idx];
+          const cIdx=selectedColors.get(item.id)||0;
+          const warranty=sizes.querySelector(".on")?.textContent||"۱ ساله";
+          bagItems.push({
+            name:item.n,
+            price:item.p,
+            color:item.c[cIdx][0],
+            warranty,
+            thumb:bThumb.src
+          });
+          updateBagBadge();
+          renderDrawer();
+        });
+
+        // Warranty chips
+        sizes.querySelectorAll("button").forEach(btn=>{
+          btn.addEventListener("click",()=>{
+            sizes.querySelector(".on")?.classList.remove("on");
+            btn.classList.add("on");
+          });
+        });
+
+        // Arrows
+        prevBtn.addEventListener("click",()=>{target-=1;});
+        nextBtn.addEventListener("click",()=>{target+=1;});
+
+        // Keyboard
+        window.addEventListener("keydown",e=>{
+          if(e.key==="ArrowLeft")target-=1;
+          else if(e.key==="ArrowRight")target+=1;
+        });
+
+        // Wheel
+        window.addEventListener("wheel",e=>{
+          const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY;
+          wheelAcc+=delta;
+          if(Math.abs(wheelAcc)>=60){
+            const now=performance.now();
+            if(now-lastWheel>=260){
+              target+=Math.sign(wheelAcc);
+              lastWheel=now;
+            }
+            wheelAcc=0;
+          }
+        },{passive:true});
+
+        // Drag & click on stage
+        stage.addEventListener("pointerdown",e=>{
+          if(e.pointerType==="mouse"&&e.button!==0)return;
+          drawer.classList.remove("open");
+          dragging=true;
+          moved=0;
+          downX=e.clientX;
+          downY=e.clientY;
+          p0=pos;
+          lastX=e.clientX;
+          lastT=performance.now();
+          vx=0;
+          downCard=e.target.closest(".card");
+          cur.classList.add("down");
+          accBar.classList.remove("show");
+        });
+
+        window.addEventListener("pointerdown",e=>{
+          if(e.pointerType==="mouse"&&e.button!==0)return;
+          cur.classList.add("down");
+        });
+
+        window.addEventListener("pointermove",e=>{
+          tx=e.clientX;
+          ty=e.clientY;
+          if(!curVisible&&e.pointerType==="mouse"){
+            curVisible=true;
+            cx=tx;
+            cy=ty;
+            cur.style.opacity="1";
+          }
+          px=tx/W-.5;
+          py=ty/H-.5;
+          hoverEl=e.target;
+
+          if(dragging){
+            const dx=e.clientX-downX;
+            moved=Math.max(moved,Math.hypot(dx,e.clientY-downY));
+            const xs=W<=767?XS_MOB:XS_DESK;
+            pos=p0-dx/(xs[1]*W);
+            const now=performance.now();
+            const dt=now-lastT;
+            if(dt>0){
+              const inst=(e.clientX-lastX)/dt;
+              vx=vx*.4+inst*.6;
+              lastX=e.clientX;
+              lastT=now;
+            }
+          }
+          updateCursorMode();
+        });
+
+        function releaseDrag(){
+          cur.classList.remove("down");
+          if(!dragging)return;
+          dragging=false;
+          if(moved<6&&downCard){
+            const ci=Number(downCard.dataset.i);
+            const u=mod(ci-pos+7,14)-7;
+            target=Math.round(pos+u);
+          }else{
+            const flick=(performance.now()-lastT>80)?0:vx;
+            target=Math.round(pos-flick*3.2);
+          }
+          downCard=null;
+          updateCursorMode();
+        }
+        window.addEventListener("pointerup",releaseDrag);
+        window.addEventListener("pointercancel",releaseDrag);
+        document.addEventListener("mouseleave",()=>{
+          curVisible=false;
+          cur.style.opacity="0";
+        });
+
+        function updateCursorMode(){
+          cur.classList.remove("try","drag","btn");
+          if(dragging){
+            cur.classList.add("drag");
+            return;
+          }
+          if(!hoverEl)return;
+          if(hoverEl.closest("button"))cur.classList.add("btn");
+          else if(hoverEl.closest(".card"))cur.classList.add("try");
+          else if(hoverEl.closest(".stage"))cur.classList.add("drag");
+        }
+
+        function tick(now){
+          const t=now*.001;
+          if(REDUCED){
+            pos=target;
+            intro=1;
+          }else{
+            if(!dragging)pos+=(target-pos)*.17;
+            if(intro<1)intro=Math.min(1,intro+.02);
+          }
+          const ie=1-Math.pow(1-intro,3);
+
+          sx+=(px-sx)*.08;
+          sy+=(py-sy)*.08;
+
+          cx+=(tx-cx)*.25;
+          cy+=(ty-cy)*.25;
+          cur.style.transform=`translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
+
+          room.style.transform=`translate3d(${(-sx*22).toFixed(2)}px, ${(-sy*14).toFixed(2)}px, 0) scale(${(1.08-.03*ie).toFixed(4)})`;
+          ghost.style.transform=`translate(calc(-50% - ${(sx*40).toFixed(2)}px), ${(-sy*16).toFixed(2)}px)`;
+          if(intro<1){
+            for(let i=0;i<letters.length;i++){
+              letters[i].style.transform=`translateY(${((1-ie)*(60+24*i)).toFixed(2)}px)`;
+            }
+          }
+
+          for(let i=0;i<cards.length;i++){
+            const c=cards[i];
+            const el=c.el;
+            const u=mod(i-pos+7,14)-7;
+            const a=Math.abs(u);
+            const sg=Math.sign(u);
+            const x=sg*xAt(a)*ie;
+            let s,z,op,ry,blur;
+            if(a<1){
+              s=.55+.45*a;
+              z=-260*(1-a);
+              op=a;
+              ry=-sg*16*a;
+              blur=0;
+            }else{
+              s=1/(1+.3*Math.pow(a-1,1.15));
+              z=-110*(a-1);
+              op=a>3.4?Math.max(0,1-(a-3.4)/.8):1;
+              ry=-sg*(16+9*Math.min(2,a-1));
+              blur=Math.max(0,a-1.6)*2.4;
+            }
+            const bob=REDUCED?0:Math.sin(t*1.1+c.seed)*H*.006*Math.min(1,a);
+            const y=bob-(1-s)*H*.04;
+            ry+=sx*10;
+
+            const finalOp=op*ie;
+            const vis=finalOp<.01?"hidden":"visible";
+            const opStr=finalOp<.01?"0":finalOp.toFixed(3);
+            if(c.lastVis!==vis){el.style.visibility=vis;c.lastVis=vis;}
+            if(c.lastOp!==opStr){el.style.opacity=opStr;c.lastOp=opStr;}
+
+            if(vis==="visible"){
+              const zStr=a<1?"1":String(Math.round(100-10*a));
+              const fltStr=blur>.08?`blur(${blur.toFixed(1)}px)`:"";
+              if(c.lastZ!==zStr){el.style.zIndex=zStr;c.lastZ=zStr;}
+              if(c.lastFlt!==fltStr){el.style.filter=fltStr;c.lastFlt=fltStr;}
+              el.style.transform=`translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) perspective(1300px) translateZ(${z.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${(-sy*6).toFixed(2)}deg) scale(${(s*(.6+.4*ie)).toFixed(4)})`;
+            }
+          }
+
+          if(!dragging&&Math.abs(target-pos)<.14){
+            const idx=mod(Math.round(target),7);
+            const key=`${catIdx}:${idx}`;
+            if(key!==shownKey)tryOn(idx);
+          }
+
+          requestAnimationFrame(tick);
+        }
+
+        measure();
+        syncArcCards();
+        window.addEventListener("resize",measure);
+        document.fonts?.ready.then(movePill);
+        requestAnimationFrame(tick);
+      })();
+    </script>
+  </body>
+</html>
